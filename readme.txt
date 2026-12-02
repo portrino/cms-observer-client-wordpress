@@ -4,7 +4,7 @@ Tags: security, monitoring, updates, vulnerabilities, multisite
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2.0.6
+Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -83,6 +83,12 @@ WP-Cron only runs when the site gets visits. On sites with low traffic, or with 
 a system cron job, or run `wp cms-observer push` from one.
 
 == Changelog ==
+
+= 2.1.0 =
+* "Send report now" button on the settings page, to send the report without waiting for WP-Cron or using WP-CLI.
+* The settings page shows the settings and the button side by side. The hint to prefer the environment variable or
+  the constant for the token now stands out above the fields, links to the documentation and only shows when the
+  token is saved on the settings page.
 
 = 2.0.6 =
 * Composer: `portrino/cms-observer-client-wordpress` replaces `wpackagist-plugin/cms-observer-client`, so a project
