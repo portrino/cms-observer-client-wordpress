@@ -25,6 +25,7 @@ final class Plugin
 
         if (is_admin()) {
             (new SettingsPage(new Configuration()))->register();
+            add_action('admin_post_' . SettingsPage::PUSH_ACTION, $plugin->pushFromSettingsPage(...));
         }
         if (defined('WP_CLI') && WP_CLI) {
             \WP_CLI::add_command('cms-observer', new PushCommand($plugin->createReportBuilder(), $plugin->createApiClient()));
@@ -50,12 +51,40 @@ final class Plugin
 
     public function pushFromCron(): void
     {
+        $this->push();
+    }
+
+    private function push(): bool
+    {
         try {
             $this->createApiClient()->pushReport($this->createReportBuilder()->build());
         } catch (\Throwable $e) {
             // Also errors other than the rejected push, e.g. a failing report: the settings page is the only output of WP-Cron
             LastPushError::save($e->getMessage());
+
+            return false;
         }
+
+        return true;
+    }
+
+    /**
+     * The "Send report now" button of the settings page, for sites without WP-CLI access.
+     * A failed push needs no own notice: the settings page shows the last push error.
+     */
+    public function pushFromSettingsPage(): void
+    {
+        if (!current_user_can(SettingsPage::getCapability())) {
+            wp_die(esc_html__('You are not allowed to send the report.', 'cms-observer-client'), '', ['response' => 403]);
+        }
+        check_admin_referer(SettingsPage::PUSH_ACTION);
+
+        $args = ['page' => SettingsPage::PAGE];
+        if ($this->push()) {
+            $args['result'] = 'pushed';
+        }
+        wp_safe_redirect(add_query_arg($args, SettingsPage::getPageUrl()));
+        exit;
     }
 
     private function createReportBuilder(): ReportBuilder

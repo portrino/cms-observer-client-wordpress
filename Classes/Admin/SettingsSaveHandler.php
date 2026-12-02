@@ -54,21 +54,4 @@ final class SettingsSaveHandler
         // so the token isn't loaded into memory on every request
         update_site_option(Configuration::OPTION_TOKEN, $token);
     }
-
-    /**
-     * The notice for the result the redirect after saving carries.
-     */
-    public static function renderResultNotice(): void
-    {
-        $notices = [
-            'updated' => ['success', __('Settings saved.', 'cms-observer-client')],
-            'https-required' => ['error', __('The API URL must use https. It was not saved.', 'cms-observer-client')],
-        ];
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only selects one of the fixed notices, changes nothing
-        $result = isset($_GET['result']) ? sanitize_key(wp_unslash($_GET['result'])) : '';
-        if (isset($notices[$result])) {
-            [$type, $message] = $notices[$result];
-            printf('<div class="notice notice-%s"><p>%s</p></div>', esc_attr($type), esc_html($message));
-        }
-    }
 }

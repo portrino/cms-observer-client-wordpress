@@ -23,7 +23,8 @@ Works on single sites and multisite networks. A network is reported as one site:
 and a plugin or theme counts as active when it's active on any site of the network (a plugin also when
 network-activated). The parent of an active child theme counts as active too.
 
-The report is sent once a day via WP-Cron. It can also be sent with WP-CLI:
+The report is sent once a day via WP-Cron. It can also be sent with the "Send report now" button on the settings
+page, or with WP-CLI:
 
 `wp cms-observer push`
 
@@ -37,7 +38,8 @@ This plugin connects to a CMS Observer instance, a self-hosted application (http
 whose URL you configure. It doesn't connect to any service before you have set the API URL and token. No data is
 sent to the plugin authors or any other third party.
 
-Once a day via WP-Cron, and whenever `wp cms-observer push` is run, the plugin sends a report to
+Once a day via WP-Cron, and whenever `wp cms-observer push` is run or the "Send report now" button on the settings
+page is clicked, the plugin sends a report to
 `<API URL>/api/v1/sites/report` over https, authenticated with the configured token. The report contains:
 
 * the WordPress core, PHP and database versions and the database platform (MySQL or MariaDB)

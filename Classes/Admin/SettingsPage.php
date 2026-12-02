@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Portrino\CmsObserverClient\Admin;
 
 use Portrino\CmsObserverClient\Configuration;
-use Portrino\CmsObserverClient\LastPushError;
 
 /**
  * Settings page for the API URL and token: under Settings on a single site, under
@@ -17,6 +16,7 @@ final class SettingsPage
 {
     public const PAGE = 'cms-observer-client';
     public const ACTION = 'cms_observer_client_save';
+    public const PUSH_ACTION = 'cms_observer_client_push';
 
     public function __construct(
         private readonly Configuration $configuration,
@@ -49,48 +49,53 @@ final class SettingsPage
         ?>
         <div class="wrap">
             <h1><?php echo esc_html__('CMS Observer Client', 'cms-observer-client'); ?></h1>
-            <?php SettingsSaveHandler::renderResultNotice(); ?>
-            <?php $this->renderLastErrorNotice(); ?>
-            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-                <input type="hidden" name="action" value="<?php echo esc_attr(self::ACTION); ?>">
-                <?php wp_nonce_field(self::ACTION); ?>
-                <table class="form-table" role="presentation">
-                    <tr>
-                        <th scope="row"><label for="cms-observer-api-url"><?php echo esc_html__('API URL', 'cms-observer-client'); ?></label></th>
-                        <td>
-                            <input type="url" id="cms-observer-api-url" name="api_url" class="regular-text" placeholder="https://observer.example.com"
-                                value="<?php echo esc_attr($this->configuration->getApiUrl()); ?>"<?php disabled($this->isOverridden(Configuration::API_URL)); ?>>
-                            <?php $this->renderSourceHint(Configuration::API_URL); ?>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label for="cms-observer-token"><?php echo esc_html__('Token', 'cms-observer-client'); ?></label></th>
-                        <td>
-                            <?php // The saved token is never sent back to the browser?>
-                            <input type="password" id="cms-observer-token" name="token" class="regular-text" autocomplete="new-password" value=""
-                                placeholder="<?php echo esc_attr($hasToken ? __('Saved, leave empty to keep it', 'cms-observer-client') : ''); ?>"<?php disabled($this->isOverridden(Configuration::TOKEN)); ?>>
-                            <?php $this->renderSourceHint(Configuration::TOKEN); ?>
-                            <p class="description"><?php echo esc_html__('Prefer the environment variable or the constant in each environment: a token saved here lives in the database and travels with it, e.g. when staging gets a copy of the production database.', 'cms-observer-client'); ?></p>
-                            <?php if ($hasToken && !$this->isOverridden(Configuration::TOKEN)) { ?>
-                                <p><label><input type="checkbox" name="remove_token" value="1"> <?php echo esc_html__('Remove the saved token', 'cms-observer-client'); ?></label></p>
-                            <?php } ?>
-                        </td>
-                    </tr>
-                </table>
-                <?php submit_button(); ?>
-            </form>
+            <?php SettingsNotices::renderResult(); ?>
+            <?php SettingsNotices::renderLastPushError(); ?>
+            <?php // The settings card takes the free space; once wrapped below it, the send card fills the row?>
+            <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 20px;">
+                <div class="card" style="flex: 999 1 36em; max-width: none;">
+                    <h2 class="title"><?php echo esc_html__('Settings', 'cms-observer-client'); ?></h2>
+                    <?php SettingsNotices::renderTokenWarning($this->configuration); ?>
+                    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                        <input type="hidden" name="action" value="<?php echo esc_attr(self::ACTION); ?>">
+                        <?php wp_nonce_field(self::ACTION); ?>
+                        <table class="form-table" role="presentation">
+                            <tr>
+                                <th scope="row"><label for="cms-observer-api-url"><?php echo esc_html__('API URL', 'cms-observer-client'); ?></label></th>
+                                <td>
+                                    <input type="url" id="cms-observer-api-url" name="api_url" class="regular-text" placeholder="https://observer.example.com"
+                                        value="<?php echo esc_attr($this->configuration->getApiUrl()); ?>"<?php disabled($this->isOverridden(Configuration::API_URL)); ?>>
+                                    <?php $this->renderSourceHint(Configuration::API_URL); ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row"><label for="cms-observer-token"><?php echo esc_html__('Token', 'cms-observer-client'); ?></label></th>
+                                <td>
+                                    <?php // The saved token is never sent back to the browser?>
+                                    <input type="password" id="cms-observer-token" name="token" class="regular-text" autocomplete="new-password" value=""
+                                        placeholder="<?php echo esc_attr($hasToken ? __('Saved, leave empty to keep it', 'cms-observer-client') : ''); ?>"<?php disabled($this->isOverridden(Configuration::TOKEN)); ?>>
+                                    <?php $this->renderSourceHint(Configuration::TOKEN); ?>
+                                    <?php if ($hasToken && !$this->isOverridden(Configuration::TOKEN)) { ?>
+                                        <p><label><input type="checkbox" name="remove_token" value="1"> <?php echo esc_html__('Remove the saved token', 'cms-observer-client'); ?></label></p>
+                                    <?php } ?>
+                                </td>
+                            </tr>
+                        </table>
+                        <?php submit_button(); ?>
+                    </form>
+                </div>
+                <div class="card" style="flex: 1 1 22em; max-width: none;">
+                    <h2 class="title"><?php echo esc_html__('Send report', 'cms-observer-client'); ?></h2>
+                    <p><?php echo esc_html__('The report is sent once a day via WP-Cron. Send it now, e.g. after changing the settings or updating plugins, or simply to try out the connection.', 'cms-observer-client'); ?></p>
+                    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                        <input type="hidden" name="action" value="<?php echo esc_attr(self::PUSH_ACTION); ?>">
+                        <?php wp_nonce_field(self::PUSH_ACTION); ?>
+                        <?php submit_button(__('Send report now', 'cms-observer-client'), 'secondary'); ?>
+                    </form>
+                </div>
+            </div>
         </div>
         <?php
-    }
-
-    private function renderLastErrorNotice(): void
-    {
-        $error = LastPushError::get();
-        if ($error !== '') {
-            /* translators: %s: error message */
-            $message = sprintf(__('The last report to the CMS Observer failed: %s', 'cms-observer-client'), $error);
-            echo '<div class="notice notice-error"><p>' . esc_html($message) . '</p></div>';
-        }
     }
 
     /**
